@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6-Week Drone Flight Training Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #2563eb;
+      --good: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: #111827;
+      color: white;
+      padding: 18px 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: #d1d5db;
+      font-size: .95rem;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 1px 5px rgba(0,0,0,.05);
+    }
+
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    @media (max-width: 760px) {
+      .span-4, .span-8, .span-12 { grid-column: span 12; }
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: .88rem;
+      margin: 10px 0 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      background: white;
+    }
+
+    textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      margin: 6px 6px 0 0;
+    }
+
+    button.secondary { background: #4b5563; }
+    button.good { background: var(--good); }
+    button.danger { background: var(--danger); }
+    button.light { background: #e5e7eb; color: #111827; }
+
+    .muted {
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .progress-wrap {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 18px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--good);
+      transition: width .25s;
+    }
+
+    .week {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 10px 0;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .week h3 {
+      margin: 0;
+      padding: 12px;
+      background: #eef2ff;
+      font-size: 1rem;
+    }
+
+    .session {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      padding: 10px 12px;
+      border-top: 1px solid #edf0f4;
+      align-items: start;
+    }
+
+    .session input {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+    }
+
+    .session strong {
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f9fafb; }
+
+    .row-actions button {
+      padding: 6px 8px;
+      font-size: .78rem;
+    }
+
+    .small { font-size: .84rem; }
+
+    @media print {
+      header, .no-print, button, input, textarea, select {
+        display: none !important;
+      }
+
+      body { background: white; }
+
+      .card {
+        box-shadow: none;
+        border: 1px solid #aaa;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>6-Week Drone Flight Training Tracker</h1>
+    <p>HS720G / Part 107 practice tracker — control, inspection skills, wind handling, and mock jobs.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card span-4">
+        <h2>Progress</h2>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <p><strong id="progressText">0%</strong> complete</p>
+        <p class="muted">Check off sessions as you finish them. Your progress saves on this device automatically.</p>
+        <button class="good" onclick="window.print()">Print Report</button>
+        <button class="secondary" onclick="exportData()">Export Backup</button>
+        <button class="light" onclick="document.getElementById('importFile').click()">Import Backup</button>
+        <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+      </section>
+
+      <section class="card span-8">
+        <h2>Quick Flight Log</h2>
+        <div class="grid">
+          <div class="span-4">
+            <label>Date</label>
+            <input id="date" type="date">
+          </div>
+
+          <div class="span-4">
+            <label>Location</label>
+            <input id="location" placeholder="Lake Arcadia, Mitch Park, etc.">
+          </div>
+
+          <div class="span-4">
+            <label>Drone</label>
+            <input id="drone" value="Holy Stone HS720G">
+          </div>
+
+          <div class="span-4">
+            <label>Minutes Flown</label>
+            <input id="minutes" type="number" min="0" step="1" placeholder="20">
+          </div>
+
+          <div class="span-4">
+            <label>Wind</label>
+            <input id="wind" placeholder="Calm / 8 mph / gusty">
+          </div>
+
+          <div class="span-4">
+            <label>Session Type</label>
+            <select id="sessionType">
+              <option>Hover & Control</option>
+              <option>Box Pattern</option>
+              <option>Orbit Practice</option>
+              <option>Wind Handling</option>
+              <option>Roof Inspection Simulation</option>
+              <option>Mock Job</option>
+              <option>Emergency Practice</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="span-12">
+            <label>Notes / What improved / What to practice next</label>
+            <textarea id="notes" placeholder="Example: Smooth orbit improved. Need work on top-down positioning in wind."></textarea>
+          </div>
+        </div>
+
+        <button onclick="saveLog()">Save Flight Log</button>
+        <button class="light" onclick="clearForm()">Clear</button>
+      </section>
+
+      <section class="card span-12">
+        <h2>6-Week Training Plan</h2>
+        <div id="trainingPlan"></div>
+      </section>
+
+      <section class="card span-12">
+        <h2>Saved Flight Logs</h2>
+        <p class="muted">This table is stored in your browser/device. Export a backup occasionally.</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Location</th>
+                <th>Drone</th>
+                <th>Minutes</th>
+                <th>Wind</th>
+                <th>Type</th>
+                <th>Notes</th>
+                <th class="no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="logRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const plan = [
+      {
+        week: "Week 1 – Foundation / Control",
+        goal: "Smooth flying, no panic inputs",
+        sessions: [
+          ["Hover Mastery", "Hover at 20–30 ft. Hold position 60 seconds. Practice tiny stick corrections."],
+          ["Straight Lines", "Fly forward/back and side-to-side. Keep altitude steady."],
+          ["Yaw Control", "Rotate slowly in place while holding position."],
+          ["Combine Basics", "Hover → move → stop → rotate → hover."]
+        ]
+      },
+      {
+        week: "Week 2 – Movement & Patterns",
+        goal: "Build muscle memory",
+        sessions: [
+          ["Box Pattern", "Fly a square pattern with steady altitude and straight lines."],
+          ["Figure 8", "Smooth transitions between turns."],
+          ["Wide Circles / Orbit", "Orbit a fixed object while keeping distance consistent."],
+          ["Light Wind Practice", "Fly in 5–10 mph wind. Hold position and correct drift."]
+        ]
+      },
+      {
+        week: "Week 3 – Precision & Distance",
+        goal: "Stop exactly where you want",
+        sessions: [
+          ["Approach & Stop", "Fly toward an object and stop 20–30 ft away."],
+          ["Altitude Control", "Hold exact heights: 20, 40, and 60 ft."],
+          ["Slow Movement", "Fly as slowly as possible without drifting."],
+          ["Close Control", "Fly near objects at a safe distance; stay clear of trees, wires, and people."]
+        ]
+      },
+      {
+        week: "Week 4 – Inspection Skills",
+        goal: "Real-world inspection flying",
+        sessions: [
+          ["Orbit Building", "Circle a building smoothly at consistent altitude/distance."],
+          ["Top-Down Shots", "Fly above target and hold position for straight-down photos."],
+          ["Edge Tracking", "Follow a roofline or structure edge smoothly."],
+          ["Full Photo Set", "Capture front, back, both sides, top-down, and angled shots."]
+        ]
+      },
+      {
+        week: "Week 5 – Real Conditions",
+        goal: "Handle wind, obstacles, and recovery",
+        sessions: [
+          ["Moderate Wind", "Practice hover and slow flight in 8–12 mph wind only if safe."],
+          ["Obstacle Awareness", "Identify trees, poles, wires, people, and escape routes before flying."],
+          ["Emergency Practice", "Simulate low battery return and quick landing."],
+          ["Recovery Control", "Practice regaining control after drift or overcorrection."]
+        ]
+      },
+      {
+        week: "Week 6 – Mock Job Training",
+        goal: "Fly like you are getting paid",
+        sessions: [
+          ["Full Pre-Flight Routine", "Airspace check, weather check, Remote ID, battery, home point, takeoff area."],
+          ["Full Inspection Flight", "Orbit, roofline passes, top-down photos, controlled return."],
+          ["Efficiency Run", "Complete the inspection smoothly with fewer wasted movements."],
+          ["Final Job Simulation", "Start → inspect → land → log flight → review photos."]
+        ]
+      }
+    ];
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    document.getElementById("date").value = todayISO();
+
+    function load() {
+      return JSON.parse(localStorage.getItem("droneTrainingTracker") || '{"logs":[],"checks":{}}');
+    }
+
+    function save(data) {
+      localStorage.setItem("droneTrainingTracker", JSON.stringify(data));
+    }
+
+    function renderPlan() {
+      const data = load();
+      const wrap = document.getElementById("trainingPlan");
+      wrap.innerHTML = "";
+
+      plan.forEach((w, wi) => {
+        const div = document.createElement("div");
+        div.className = "week";
+        div.innerHTML = `<h3>${w.week}<br><span class="muted">${w.goal}</span></h3>`;
+
+        w.sessions.forEach((s, si) => {
+          const id = `w${wi}s${si}`;
+          const row = document.createElement("div");
+          row.className = "session";
+          row.innerHTML = `
+            <input type="checkbox" ${data.checks[id] ? "checked" : ""} onchange="toggleCheck('${id}', this.checked)">
+            <div><strong>${s[0]}</strong><span class="small">${s[1]}</span></div>
+          `;
+          div.appendChild(row);
+        });
+
+        wrap.appendChild(div);
+      });
+
+      updateProgress();
+    }
+
+    function toggleCheck(id, checked) {
+      const data = load();
+      data.checks[id] = checked;
+      save(data);
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const data = load();
+      const total = plan.reduce((sum, w) => sum + w.sessions.length, 0);
+      const done = Object.values(data.checks).filter(Boolean).length;
+      const pct = Math.round((done / total) * 100);
+
+      document.getElementById("progressBar").style.width = pct + "%";
+      document.getElementById("progressText").textContent = `${pct}% (${done}/${total})`;
+    }
+
+    function saveLog() {
+      const data = load();
+      const log = {
+        id: Date.now(),
+        date: document.getElementById("date").value,
+        location: document.getElementById("location").value,
+        drone: document.getElementById("drone").value,
+        minutes: document.getElementById("minutes").value,
+        wind: document.getElementById("wind").value,
+        type: document.getElementById("sessionType").value,
+        notes: document.getElementById("notes").value
+      };
+
+      data.logs.unshift(log);
+      save(data);
+      renderLogs();
+      clearForm(false);
+    }
+
+    function clearForm(resetDate = true) {
+      if (resetDate) document.getElementById("date").value = todayISO();
+      document.getElementById("location").value = "";
+      document.getElementById("minutes").value = "";
+      document.getElementById("wind").value = "";
+      document.getElementById("notes").value = "";
+    }
+
+    function renderLogs() {
+      const data = load();
+      const tbody = document.getElementById("logRows");
+      tbody.innerHTML = "";
+
+      if (!data.logs.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted">No flight logs yet.</td></tr>`;
+        return;
+      }
+
+      data.logs.forEach(log => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHTML(log.date)}</td>
+          <td>${escapeHTML(log.location)}</td>
+          <td>${escapeHTML(log.drone)}</td>
+          <td>${escapeHTML(log.minutes)}</td>
+          <td>${escapeHTML(log.wind)}</td>
+          <td>${escapeHTML(log.type)}</td>
+          <td>${escapeHTML(log.notes).replace(/\n/g, "<br>")}</td>
+          <td class="row-actions no-print"><button class="danger" onclick="deleteLog(${log.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteLog(id) {
+      if (!confirm("Delete this flight log?")) return;
+      const data = load();
+      data.logs = data.logs.filter(l => l.id !== id);
+      save(data);
+      renderLogs();
+    }
+
+    function exportData() {
+      const data = load();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "drone-training-tracker-backup.json";
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data.logs || !data.checks) throw new Error("Invalid backup file.");
+          save(data);
+          renderPlan();
+          renderLogs();
+          alert("Backup imported.");
+        } catch (err) {
+          alert("Could not import this backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>'"]/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "'": "&#39;",
+        '"': "&quot;"
+      }[c]));
+    }
+
+    renderPlan();
+    renderLogs();
+  </script>
+</body>
+</html>
